@@ -1,0 +1,96 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opn-cli"
+version = "0.1.0"
+description = "CLI tools for OPNsense firewall API"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Corey Hines"},
+]
+keywords = ["opnsense", "firewall", "cli", "network"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: System :: Networking",
+]
+dependencies = [
+    "typer>=0.12.0",
+    "rich>=13.0.0",
+    "pyopnsense",
+    "python-dotenv>=1.0.0",
+    "requests>=2.31.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.4.0",
+    "black>=24.0.0",
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+opn = "opn_cli.main:app"
+opn-arp = "opn_cli.cmd_arp:app"
+opn-dhcp = "opn_cli.cmd_dhcp:app"
+opn-log = "opn_cli.cmd_logs:app"
+opn-gw = "opn_cli.cmd_gw:app"
+opn-fw = "opn_cli.cmd_fw:app"
+opn-dns = "opn_cli.cmd_dns:app"
+
+[project.urls]
+Homepage = "https://github.com/coreyhines/opnsense-api"
+Repository = "https://github.com/coreyhines/opnsense-api"
+Issues = "https://github.com/coreyhines/opnsense-api/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.black]
+line-length = 99
+target-version = ["py310"]
+
+[tool.ruff]
+line-length = 99
+target-version = "py310"
+src = ["src"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "N",    # pep8-naming
+    "D",    # pydocstring
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "S",    # flake8-bandit
+    "ANN",  # flake8-annotations
+    "T20",  # flake8-print
+]
+ignore = [
+    "D100",   # Missing docstring in public module
+    "D104",   # Missing docstring in public package
+    "S501",   # Possible binding to all interfaces
+    "T201",   # print found (we're a CLI tool)
+    "ANN401", # Dynamically typed expressions (typing.Any) are disallowed
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "ANN", "D"]
