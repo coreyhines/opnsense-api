@@ -6,11 +6,14 @@ with color-coded actions and filtering options.
 
 from __future__ import annotations
 
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
 import typer
 
-from opn_cli.client import OPNClient
+from opn_cli.client import get_client
+
+if TYPE_CHECKING:
+    from opn_cli.client import OPNClient
 from opn_cli.output import make_table, print_json, print_table, status_style
 
 app = typer.Typer(help="View firewall logs.")
@@ -117,7 +120,7 @@ def log(
     as_json: Annotated[bool, typer.Option("--json", "-j", help="Output as JSON.")] = False,
 ) -> None:
     """Display firewall log entries from OPNsense."""
-    client = OPNClient()
+    client = get_client()
     logs = _get_logs(client, lines)
     logs = _filter_logs(logs, action, interface, src, dst)
 

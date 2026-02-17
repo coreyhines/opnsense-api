@@ -1,17 +1,18 @@
 """ARP/NDP table viewer for OPNsense.
 
 Displays IPv4 ARP and IPv6 NDP neighbor tables with sorting,
-filtering, and color-coded output.
+filtering, and color-coded output. Fetches both tables in parallel
+when showing combined results.
 """
 
 from __future__ import annotations
 
 from enum import Enum
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
-from opn_cli.client import OPNClient
+from opn_cli.client import get_client
 from opn_cli.output import make_table, print_json, print_table, protocol_badge
 
 app = typer.Typer(help="View ARP (IPv4) and NDP (IPv6) neighbor tables.")
@@ -26,15 +27,16 @@ class SortField(str, Enum):
     intf = "intf"
 
 
-def _normalize_arp(entries: list[dict[str, str]]) -> list[dict[str, str]]:
-    """Normalize ARP entries to a common format.
+def _normalize_arp(data: Any) -> list[dict[str, str]]:
+    """Normalize ARP response to a common format.
 
     Args:
-        entries: Raw ARP entries from pyopnsense.
+        data: Raw ARP JSON response (list or dict with rows).
 
     Returns:
         Normalized entries with protocol field added.
     """
+    entries = data if isinstance(data, list) else data.get("rows", [])
     return [
         {
             "protocol": "IPv4",
@@ -48,15 +50,16 @@ def _normalize_arp(entries: list[dict[str, str]]) -> list[dict[str, str]]:
     ]
 
 
-def _normalize_ndp(entries: list[dict[str, str]]) -> list[dict[str, str]]:
-    """Normalize NDP entries to a common format.
+def _normalize_ndp(data: Any) -> list[dict[str, str]]:
+    """Normalize NDP response to a common format.
 
     Args:
-        entries: Raw NDP entries from pyopnsense.
+        data: Raw NDP JSON response (list or dict with rows).
 
     Returns:
         Normalized entries with protocol field added.
     """
+    entries = data if isinstance(data, list) else data.get("rows", [])
     return [
         {
             "protocol": "IPv6",
@@ -116,16 +119,26 @@ def arp(
     as_json: Annotated[bool, typer.Option("--json", "-j", help="Output as JSON.")] = False,
 ) -> None:
     """Display ARP and NDP neighbor tables from OPNsense."""
-    client = OPNClient()
+    client = get_client()
     entries: list[dict[str, str]] = []
 
-    if not ipv6_only:
-        arp_data = client.interface.get_arp()
-        entries.extend(_normalize_arp(arp_data))
+    need_arp = not ipv6_only
+    need_ndp = not ipv4_only
 
-    if not ipv4_only:
-        ndp_data = client.interface.get_ndp()
-        entries.extend(_normalize_ndp(ndp_data))
+    if need_arp and need_ndp:
+        # Parallel fetch -- single TLS connection, both requests at once
+        results = client.get_many(
+            {
+                "arp": "/diagnostics/interface/getArp",
+                "ndp": "/diagnostics/interface/getNdp",
+            }
+        )
+        entries.extend(_normalize_arp(results["arp"]))
+        entries.extend(_normalize_ndp(results["ndp"]))
+    elif need_arp:
+        entries.extend(_normalize_arp(client.get("/diagnostics/interface/getArp")))
+    elif need_ndp:
+        entries.extend(_normalize_ndp(client.get("/diagnostics/interface/getNdp")))
 
     if filter_str:
         entries = _filter_entries(entries, filter_str)

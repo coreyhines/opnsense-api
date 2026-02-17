@@ -10,7 +10,7 @@ from typing import Annotated, Any
 
 import typer
 
-from opn_cli.client import OPNClient
+from opn_cli.client import get_client
 from opn_cli.output import make_table, print_json, print_table
 
 app = typer.Typer(help="View Unbound DNS information.")
@@ -29,7 +29,7 @@ def cache(
     as_json: Annotated[bool, typer.Option("--json", "-j", help="Output as JSON.")] = False,
 ) -> None:
     """Display Unbound DNS cache contents."""
-    client = OPNClient()
+    client = get_client()
     data = client.get("/unbound/diagnostics/dumpcache")
 
     entries = _parse_cache(data)
@@ -70,7 +70,7 @@ def stats(
     as_json: Annotated[bool, typer.Option("--json", "-j", help="Output as JSON.")] = False,
 ) -> None:
     """Display Unbound DNS resolver statistics."""
-    client = OPNClient()
+    client = get_client()
     data = client.get("/unbound/diagnostics/stats")
 
     if as_json:
@@ -100,7 +100,7 @@ def overrides(
     as_json: Annotated[bool, typer.Option("--json", "-j", help="Output as JSON.")] = False,
 ) -> None:
     """Display Unbound host overrides."""
-    client = OPNClient()
+    client = get_client()
     data = client.get("/unbound/settings/searchHostOverride")
 
     entries: list[dict[str, Any]] = []

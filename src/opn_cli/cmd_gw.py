@@ -1,7 +1,7 @@
 """Gateway status viewer for OPNsense.
 
 Displays gateway status, latency, and packet loss information
-using the pyopnsense GatewayClient.
+via direct API call to /routes/gateway/status.
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Annotated, Any
 
 import typer
 
-from opn_cli.client import OPNClient
+from opn_cli.client import get_client
 from opn_cli.output import make_table, print_json, print_table, status_style
 
 app = typer.Typer(help="View gateway status.")
@@ -20,16 +20,15 @@ def _normalize_gateways(data: Any) -> list[dict[str, str]]:
     """Normalize gateway status data into a consistent list.
 
     Args:
-        data: Raw gateway data from pyopnsense (dict or list).
+        data: Raw gateway data from the API (dict or list).
 
     Returns:
         List of gateway dictionaries.
     """
     if isinstance(data, dict):
         if "items" in data:
-            return (
-                list(data["items"].values()) if isinstance(data["items"], dict) else data["items"]
-            )
+            items = data["items"]
+            return list(items.values()) if isinstance(items, dict) else items
         return list(data.values())
     if isinstance(data, list):
         return data
@@ -41,8 +40,8 @@ def gw(
     as_json: Annotated[bool, typer.Option("--json", "-j", help="Output as JSON.")] = False,
 ) -> None:
     """Display gateway status from OPNsense."""
-    client = OPNClient()
-    raw = client.gateway.status()
+    client = get_client()
+    raw = client.get("/routes/gateway/status")
     gateways = _normalize_gateways(raw)
 
     if as_json:

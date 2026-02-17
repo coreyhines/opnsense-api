@@ -1,7 +1,7 @@
 """Firewall rules viewer for OPNsense.
 
-Displays firewall automation rules with status badges using
-the pyopnsense FirewallClient.
+Displays firewall automation rules with status badges via
+direct API call to /firewall/filter/searchRule.
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Annotated, Any
 
 import typer
 
-from opn_cli.client import OPNClient
+from opn_cli.client import get_client
 from opn_cli.output import make_table, print_json, print_table, status_style
 
 app = typer.Typer(help="View firewall rules.")
@@ -20,7 +20,7 @@ def _normalize_rules(data: Any) -> list[dict[str, Any]]:
     """Normalize firewall rules data into a consistent list.
 
     Args:
-        data: Raw rules data from pyopnsense (dict or list).
+        data: Raw rules data from the API (dict or list).
 
     Returns:
         List of rule dictionaries.
@@ -61,8 +61,8 @@ def fw(
     as_json: Annotated[bool, typer.Option("--json", "-j", help="Output as JSON.")] = False,
 ) -> None:
     """Display firewall automation rules from OPNsense."""
-    client = OPNClient()
-    raw = client.firewall.get_automation_rules()
+    client = get_client()
+    raw = client.get("/firewall/filter/searchRule")
     rules = _normalize_rules(raw)
 
     if enabled_only:

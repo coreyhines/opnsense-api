@@ -7,11 +7,14 @@ results with filtering, sorting, and color-coded lease status.
 from __future__ import annotations
 
 from enum import Enum
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
 import typer
 
-from opn_cli.client import OPNClient
+from opn_cli.client import get_client
+
+if TYPE_CHECKING:
+    from opn_cli.client import OPNClient
 from opn_cli.output import make_table, print_json, print_table, status_style
 
 app = typer.Typer(help="View DHCP lease information.")
@@ -102,7 +105,7 @@ def dhcp(
     as_json: Annotated[bool, typer.Option("--json", "-j", help="Output as JSON.")] = False,
 ) -> None:
     """Display DHCP leases from OPNsense."""
-    client = OPNClient()
+    client = get_client()
     leases = _get_leases(client)
 
     if active_only:
